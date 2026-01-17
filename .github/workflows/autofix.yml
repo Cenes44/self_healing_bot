@@ -1,0 +1,45 @@
+name: Self-Healing Test Fixer
+
+on:
+  workflow_run:
+    workflows: ["Run Tests"] # Test workflow'unun adı buraya gelmeli
+    types:
+      - completed
+  workflow_dispatch: # Manuel tetikleme için
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  auto-fix:
+    runs-on: ubuntu-latest
+    if: ${{ github.event.workflow_run.conclusion == 'failure' || github.event_name == 'workflow_dispatch' }}
+    
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # Full history for git operations
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install Dependencies
+        working-directory: ./self_healing_bot
+        run: npm ci
+
+      - name: Run AutoFix Bot
+        working-directory: ./self_healing_bot
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Bu adımda normalde test loglarını alıp bota besleriz.
+          # Örnek kullanım:
+          # npx ts-node src/index.ts --log-file=../test-results.log
+          echo "Bot başlatılıyor..."
+          npx ts-node src/index.ts
